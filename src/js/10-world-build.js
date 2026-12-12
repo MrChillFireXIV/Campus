@@ -2090,11 +2090,8 @@ function buildWorld()
     }
     // ram statue on KTO lawn
     ramHome = [59.5, 24];
-    box(59.5, .6, 24, 1.6, 1.2, 2.4, 0xb9ad92);
-    markC(59.5, 24, 1.3, 2.5);
     ram = mkRam();
     ram.position.set(59.5, 1.2, 24);
-    sc.add(ram);
     // ASR backyard: pong table, grill, string lights
     {
         const g = new THREE.Group();
@@ -2124,8 +2121,6 @@ function buildWorld()
                     g.add(m)
                 }
         g.position.set(127, 0, 70);
-        sc.add(g);
-        markR(125.6, 69.2, 128.4, 70.8, 1.1);
         box(130, .5, 84, 1.4, 1, .9, 0x2a2a2e);
         for (let i = 0; i < 9; i++)
         {

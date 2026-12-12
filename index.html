@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PLEDGE · Campus</title>
-<meta name="description" content="Walk the PLEDGE campus in first person: the map only, no story or gameplay.">
+<title>UC Tour</title>
+<meta name="description" content="Walk the campus in first person.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Graduate&display=swap">
 <style>
@@ -36,12 +36,12 @@ body.touch #touchL,body.touch #touchR{display:block}
 </style>
 </head><body>
 <div id="loading">LOADING CAMPUS…</div>
-<div id="start" hidden><div class="card"><h1>PLEDGE · CAMPUS</h1><div class="sub">First-person walkaround · map only</div>
+<div id="start" hidden><div class="card"><h1>UC TOUR</h1><div class="sub">A first-person walk around campus</div>
 <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Walk</span><span><kbd>Mouse</kbd></span><span>Look around</span><span><kbd>Shift</kbd></span><span>Run</span><span><kbd>Space</kbd></span><span>Jump</span><span><kbd>F</kbd></span><span>Fly (noclip) on / off</span><span><kbd>Esc</kbd></span><span>Release the mouse</span></div>
 <div class="go">Click to walk</div></div></div>
 <div id="xh"></div>
 <div id="compass"><canvas id="cmpc" width="560" height="34"></canvas></div>
-<div id="hudc"><div class="row"><b>PLEDGE · CAMPUS</b></div><div class="row"><span>Time</span><input id="tod" type="range" min="0" max="24" step="0.25" value="13.5"><span id="todv"></span></div><div id="where"></div></div>
+<div id="hudc"><div class="row"><b>UC TOUR</b></div><div class="row"><span>Time</span><input id="tod" type="range" min="0" max="24" step="0.25" value="13.5"><span id="todv"></span></div><div id="where"></div></div>
 <div id="fps"></div>
 <div id="touchL"></div><div id="touchR"></div><div id="stick"><i></i></div>
 <div id="fade"></div>
@@ -4869,10 +4869,25 @@ three/build/three.module.js:
 </script>
 <script>
 "use strict";
-const PLEDGEV='V570';
-/* PLEDGE campus walkaround: the bits of game state the world files read while they build and draw the campus.
+const TOURV='V571';
+/* UC Tour: the bits of state the world files read while they build and draw the campus.
    (In the game these live in 15-state-ui-story.js and later files, which this build leaves out.) */
 const CAMPUS = 1;
+/* the tour's changes to the world (applied by export.py where the world files call these):
+   houses with Greek letters become plain houses (no letters, columns or house names) */
+function tourBld(id, o)
+{
+    if (!o || !o.letters) return o;
+    const r = Object.assign(
+    {}, o);
+    delete r.letters;
+    delete r.lb;
+    delete r.portico;
+    delete r.menu;
+    delete r.mc;
+    r.name = '';
+    return r
+}
 /* WebGL unless the address asks for ?webgpu (the game's own renderer setting lives on the same site and is not followed here) */
 try
 {
@@ -10272,6 +10287,7 @@ const MAPC = {
 
 function bld(id, x0, z0, x1, z1, h, kind, o = {})
 {
+    o = tourBld(id, o);
     const w = x1 - x0,
         d = z1 - z0,
         cx = (x0 + x1) / 2,
@@ -25960,11 +25976,8 @@ function buildWorld()
     }
     // ram statue on KTO lawn
     ramHome = [59.5, 24];
-    box(59.5, .6, 24, 1.6, 1.2, 2.4, 0xb9ad92);
-    markC(59.5, 24, 1.3, 2.5);
     ram = mkRam();
     ram.position.set(59.5, 1.2, 24);
-    sc.add(ram);
     // ASR backyard: pong table, grill, string lights
     {
         const g = new THREE.Group();
@@ -25994,8 +26007,6 @@ function buildWorld()
                     g.add(m)
                 }
         g.position.set(127, 0, 70);
-        sc.add(g);
-        markR(125.6, 69.2, 128.4, 70.8, 1.1);
         box(130, .5, 84, 1.4, 1, .9, 0x2a2a2e);
         for (let i = 0; i < 9; i++)
         {
@@ -27132,9 +27143,7 @@ function frYard(id, o)
 }
 
 function buildFratYards()
-{
-    for (const id in YDEF) frYard(id, YDEF[id])
-}
+{}
 // V99 garden path from each frat's front walk, round the side of the house, to the backyard, lit by low bollard lights that glow at night.
 // Route: out of the hedge gap -> along the front (outside the hedge) -> down the side yard -> along the back -> into the yard.
 const YPATH = {},
@@ -29721,7 +29730,7 @@ function buildTunnel()
         }
     }
     {
-        const sg = signMesh('GREEK ROW', 6.4, 1.1, '#2b2620', '#e2c27a');
+        const sg = new THREE.Group();
         sg.position.set(X, 11.6, Zp + 1.25);
         sc.add(sg)
     }
@@ -36651,8 +36660,8 @@ function bubbleTex(t)
     q.fillText(t, 210, 29, 380);
     return BUBC[t] = new THREE.CanvasTexture(c)
 }
-/* ================================================================ PLEDGE CAMPUS WALKAROUND
-   The campus of PLEDGE with nobody in it: the game's world files build the map exactly as in the game, and this file adds a first-person
+/* ================================================================ UC TOUR
+   The campus with nobody in it: the world files build the map, and this file adds a first-person
    walker (keyboard + mouse, or touch), the sky and the day/night lighting (copied from the game's 24-planner-save-lighting-main-boot.js,
    trimmed to the outdoors), a time-of-day slider and the main loop. No story, people or gameplay. */
 const _SUNO = new THREE.Color(0xff8c3a),

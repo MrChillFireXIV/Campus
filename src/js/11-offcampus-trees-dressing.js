@@ -394,9 +394,7 @@ function frYard(id, o)
 }
 
 function buildFratYards()
-{
-    for (const id in YDEF) frYard(id, YDEF[id])
-}
+{}
 // V99 garden path from each frat's front walk, round the side of the house, to the backyard, lit by low bollard lights that glow at night.
 // Route: out of the hedge gap -> along the front (outside the hedge) -> down the side yard -> along the back -> into the yard.
 const YPATH = {},
@@ -2983,7 +2981,7 @@ function buildTunnel()
         }
     }
     {
-        const sg = signMesh('GREEK ROW', 6.4, 1.1, '#2b2620', '#e2c27a');
+        const sg = new THREE.Group();
         sg.position.set(X, 11.6, Zp + 1.25);
         sc.add(sg)
     }

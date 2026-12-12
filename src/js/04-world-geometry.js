@@ -87,6 +87,7 @@ const MAPC = {
 
 function bld(id, x0, z0, x1, z1, h, kind, o = {})
 {
+    o = tourBld(id, o);
     const w = x1 - x0,
         d = z1 - z0,
         cx = (x0 + x1) / 2,
