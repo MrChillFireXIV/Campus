@@ -6,7 +6,7 @@
 <style>
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:#0a0e18;color:#f3ebd6;font-family:'Archivo','Helvetica Neue',Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
-canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+canvas#gl{position:fixed;left:0;top:0;display:block;outline:none}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Graduate',Georgia,serif;letter-spacing:.12em;font-size:22px;color:#e2b64c;background:#0a0e18;z-index:20}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:15;background:rgba(6,9,16,.45);cursor:pointer}
 #start .card{background:rgba(18,26,44,.94);border:2px solid #e2b64c;border-radius:12px;padding:22px 28px;max-width:min(520px,90vw);text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
@@ -29,6 +29,10 @@ body.touch #touchL,body.touch #touchR{display:block}
 #stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(226,182,76,.8)}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30}
 
+/* the game's compass strip */
+#compass{position:fixed;z-index:6;pointer-events:none;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));width:clamp(200px,36vw,480px);height:34px;border-top:1.5px solid rgba(226,182,76,.8);border-bottom:1.5px solid rgba(226,182,76,.8);background:linear-gradient(180deg,rgba(18,26,44,.6),rgba(18,26,44,.22));-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
+#compass canvas{display:block;width:100%;height:100%}
+
 </style>
 </head><body>
 <div id="loading">LOADING CAMPUS…</div>
@@ -36,6 +40,7 @@ body.touch #touchL,body.touch #touchR{display:block}
 <div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Walk</span><span><kbd>Mouse</kbd></span><span>Look around</span><span><kbd>Shift</kbd></span><span>Run</span><span><kbd>Space</kbd></span><span>Jump</span><span><kbd>F</kbd></span><span>Fly (noclip) on / off</span><span><kbd>Esc</kbd></span><span>Release the mouse</span></div>
 <div class="go">Click to walk</div></div></div>
 <div id="xh"></div>
+<div id="compass"><canvas id="cmpc" width="560" height="34"></canvas></div>
 <div id="hudc"><div class="row"><b>PLEDGE · CAMPUS</b></div><div class="row"><span>Time</span><input id="tod" type="range" min="0" max="24" step="0.25" value="13.5"><span id="todv"></span></div><div id="where"></div></div>
 <div id="fps"></div>
 <div id="touchL"></div><div id="touchR"></div><div id="stick"><i></i></div>
@@ -37220,6 +37225,67 @@ function fpWhere()
     }
     $('where').textContent = best ? (bd < 1 ? 'At ' : 'Near ') + best.name : ''
 }
+/* the compass strip at the top of the screen (the game's, from 21d-chapter1.js) */
+const CMP = {
+        q: null,
+        h: 1e9
+    },
+    CMPL = {
+        0: 'N',
+        45: 'NE',
+        90: 'E',
+        135: 'SE',
+        180: 'S',
+        225: 'SW',
+        270: 'W',
+        315: 'NW'
+    };
+
+function compassTick()
+{
+    const q = CMP.q || (CMP.q = $('cmpc').getContext('2d')),
+        e = cam.matrixWorld.elements,
+        h = (((Math.atan2(-e[8], e[10]) * 180 / PI) % 360) + 360) % 360,
+        dd = Math.abs(h - CMP.h);
+    if (CMP.h <= 360 && Math.min(dd, 360 - dd) < .05) return;
+    CMP.h = h;
+    const W = 560,
+        H = 34,
+        PPD = W / 110,
+        ctr = W / 2;
+    q.clearRect(0, 0, W, H);
+    q.textAlign = 'center';
+    q.textBaseline = 'middle';
+    for (let a = Math.ceil((h - 58) / 5) * 5; a <= h + 58; a += 5)
+    {
+        const x = ctr + (a - h) * PPD,
+            n = ((a % 360) + 360) % 360,
+            l = CMPL[n];
+        if (l)
+        {
+            q.font = (l.length === 1 ? '700 17px' : '700 12px') + ' Graduate,Georgia';
+            q.fillStyle = l === 'N' ? '#e2b64c' : '#f2e6c8';
+            q.shadowColor = 'rgba(0,0,0,.8)';
+            q.shadowBlur = 3;
+            q.fillText(l, x, 13);
+            q.shadowBlur = 0;
+            q.fillRect(x - .75, 26, 1.5, 7)
+        }
+        else
+        {
+            q.fillStyle = n % 15 === 0 ? 'rgba(242,230,200,.85)' : 'rgba(242,230,200,.45)';
+            q.fillRect(x - .5, n % 15 === 0 ? 24 : 28, 1, n % 15 === 0 ? 9 : 5)
+        }
+    }
+    q.fillStyle = '#e2b64c';
+    q.beginPath();
+    q.moveTo(ctr - 5, 0);
+    q.lineTo(ctr + 5, 0);
+    q.lineTo(ctr, 6);
+    q.closePath();
+    q.fill()
+}
+
 // ---------------------------------------------------------------- boot + main loop
 async function campusBoot()
 {
@@ -37250,6 +37316,16 @@ async function campusBoot()
     P.dk = null;
     P.y = fpGround();
     fpInput();
+    /* the canvas was sized for the window at load: follow the window (as the game does) */
+    const fit = () =>
+    {
+        R.setSize(innerWidth, innerHeight);
+        cam.aspect = innerWidth / innerHeight;
+        cam.updateProjectionMatrix()
+    };
+    addEventListener('resize', fit);
+    if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+    fit();
     mode = 'play';
     $('loading').hidden = true;
     $('start').hidden = false;
@@ -37278,6 +37354,12 @@ async function campusBoot()
             wT = .5;
             fpWhere()
         }
+        try
+        {
+            compassTick()
+        }
+        catch (e)
+        {}
         renderFrame()
     })()
 }
