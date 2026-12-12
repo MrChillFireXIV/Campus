@@ -1652,7 +1652,7 @@ function huSite()
         const cap = new THREE.Mesh(new THREE.BoxGeometry(.85, .14, 5.4), mt(0xe6d8a8, .6));
         cap.position.set(sx, 1.37, sz);
         sc.add(cap);
-        const sg = signMesh('HUGHES DETENTION CENTER', 4.6, .75, '#e6d8a8', '#6b2a20', 'Georgia');
+        const sg = signMesh('HUGHES HALL', 4.6, .75, '#e6d8a8', '#6b2a20', 'Georgia');
         sg.position.set(sx + .37, .7, sz);
         sg.rotation.y = PI / 2;
         sc.add(sg);

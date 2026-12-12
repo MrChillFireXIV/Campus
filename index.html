@@ -33,6 +33,27 @@ body.touch #touchL,body.touch #touchR{display:block}
 #compass{position:fixed;z-index:6;pointer-events:none;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));width:clamp(200px,36vw,480px);height:34px;border-top:1.5px solid rgba(226,182,76,.8);border-bottom:1.5px solid rgba(226,182,76,.8);background:linear-gradient(180deg,rgba(18,26,44,.6),rgba(18,26,44,.22));-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
 #compass canvas{display:block;width:100%;height:100%}
 
+/* the campus map and its building cards (styled after the game's map card) */
+#mapbtn{margin-top:6px;width:100%;background:#7d1f2c;color:#fff;border:1.5px solid #e2b64c;border-radius:6px;padding:5px 8px;font:700 13px Archivo,Arial,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+#mapbtn kbd{font-family:'Graduate',Georgia,serif;background:#e2b64c;color:#121a2c;border-radius:3px;padding:0 5px;font-size:11px}
+body.touch #mapbtn kbd,body.touch #tmx kbd{display:none}
+#tmap{position:fixed;inset:0;z-index:12;background:#14182a}
+#tmc{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#tmbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(18,26,44,.9);border:1.5px solid #e2b64c;border-radius:8px;padding:6px 8px 6px 12px;max-width:calc(100vw - 24px);box-sizing:border-box}
+#tmbar b{font-family:'Graduate',Georgia,serif;color:#e2b64c;letter-spacing:.1em;font-weight:400;white-space:nowrap}
+#tmbar span{font-size:12px;opacity:.8}
+#tmx{background:#7d1f2c;color:#fff;border:1.5px solid #e2b64c;border-radius:6px;padding:4px 10px;font:700 12px Archivo,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+#tmx kbd{font-family:'Graduate',Georgia,serif;background:#e2b64c;color:#121a2c;border-radius:3px;padding:0 4px;font-size:10px;margin-left:4px}
+@media (max-width:640px){#tmbar span{display:none}}
+#tmcard{position:fixed;z-index:13;width:min(330px,calc(100vw - 16px));box-sizing:border-box;background:rgba(251,247,238,.97);border:2.2px solid #7d1f2c;border-radius:9px;box-shadow:0 5px 16px rgba(0,0,0,.5);padding:14px;color:#26221c;font-family:Archivo,Arial,sans-serif}
+#tmcard .mcx{position:absolute;right:6px;top:6px;border:0;background:none;color:#7d1f2c;font:800 16px Archivo,Arial;cursor:pointer;width:26px;height:26px}
+#tmcard .mck{color:#7d1f2c;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+#tmcard .mcn{font-weight:800;font-size:19px;line-height:1.2;padding-right:20px}
+#tmcard .mcs{color:#6b6358;font-size:11px;margin-top:2px}
+#tmcard .mca{font-size:12.5px;line-height:1.35;margin:8px 0 10px}
+#tmcard .mcb{text-align:center}
+#tmcard .mcgo{background:#1e3c78;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:800 12.5px Archivo,Arial;cursor:pointer}
+
 </style>
 </head><body>
 <div id="loading">LOADING CAMPUS…</div>
@@ -41,9 +62,11 @@ body.touch #touchL,body.touch #touchR{display:block}
 <div class="go">Click to walk</div></div></div>
 <div id="xh"></div>
 <div id="compass"><canvas id="cmpc" width="560" height="34"></canvas></div>
-<div id="hudc"><div class="row"><b>UC TOUR</b></div><div class="row"><span>Time</span><input id="tod" type="range" min="0" max="24" step="0.25" value="13.5"><span id="todv"></span></div><div id="where"></div></div>
+<div id="hudc"><div class="row"><b>UC TOUR</b></div><div class="row"><span>Time</span><input id="tod" type="range" min="0" max="24" step="0.25" value="13.5"><span id="todv"></span></div><div id="where"></div><button id="mapbtn" type="button">🗺 Campus map <kbd>M</kbd></button></div>
 <div id="fps"></div>
 <div id="touchL"></div><div id="touchR"></div><div id="stick"><i></i></div>
+<div id="tmap" hidden><canvas id="tmc"></canvas><div id="tmbar"><b>CAMPUS MAP</b><span>Drag to move · scroll or pinch to zoom · click a building</span><button id="tmx" type="button">✕ Close <kbd>M</kbd></button></div></div>
+<div id="tmcard" hidden></div>
 <div id="fade"></div>
 <script>
 /* three.js r187 (0.187.0) with its WebGPU renderer, TSL and the bloom / GTAO / FXAA / FSR 1 nodes, https://threejs.org - MIT License, Copyright 2010-2026 three.js authors. Bundled as globals THREE and TSL. */
@@ -4969,11 +4992,6 @@ function buildInteriors()
 
 function buildPW()
 {}
-
-function prerenderMap()
-{
-    return null
-}
 
 function rcDay()
 {
@@ -31452,7 +31470,7 @@ function huSite()
         const cap = new THREE.Mesh(new THREE.BoxGeometry(.85, .14, 5.4), mt(0xe6d8a8, .6));
         cap.position.set(sx, 1.37, sz);
         sc.add(cap);
-        const sg = signMesh('HUGHES DETENTION CENTER', 4.6, .75, '#e6d8a8', '#6b2a20', 'Georgia');
+        const sg = signMesh('HUGHES HALL', 4.6, .75, '#e6d8a8', '#6b2a20', 'Georgia');
         sg.position.set(sx + .37, .7, sz);
         sg.rotation.y = PI / 2;
         sc.add(sg);
@@ -36660,6 +36678,740 @@ function bubbleTex(t)
     q.fillText(t, 210, 29, 380);
     return BUBC[t] = new THREE.CanvasTexture(c)
 }
+/* cut from the game files 22-events-minigames-maps.js and 23-campus-map.js by export.py */
+const MAPLBL = [
+    ['CLIFTON HEIGHTS', 70, 420],
+    ['BURNET WOODS', ...UCD.lbl['Burnet Woods']],
+    ['CAMPUS GREEN', ...UCD.lbl['Campus Green']],
+    ['ATHLETICS', UCD.stad.cx + 60, UCD.stad.cz + 40],
+    ['U-SQUARE', 420, 616],
+    ['LAKE DISTRICT', 70, 1190],
+    ['CAMP HOLLOW', 400, 1155],
+    ['Mirror Pond', 250, 1205],
+    ['Clifton Ave', 150, 467],
+    ['Calhoun St', 300, 582],
+    ['MLK Dr', ...UCD.lbl['MLK Dr']],
+    ['Jefferson Ave', ...UCD.lbl['Jefferson Ave']],
+    ['Corry Blvd', ...UCD.lbl['Corry Blvd']],
+    ['MainStreet', ...UCD.lbl['MainStreet']],
+    ['Bearcats Commons', ...UCD.lbl['Bearcats Commons']],
+    ['Sigma Sigma Commons', ...UCD.lbl['Sigma Sigma Commons']]
+];
+
+function prerenderMap()
+{
+    const c = document.createElement('canvas');
+    c.width = WW * 2;
+    c.height = WD * 2;
+    const q = c.getContext('2d');
+    q.scale(2, 2);
+    q.fillStyle = '#3f6a32';
+    q.fillRect(0, 0, WW, WD);
+    q.fillStyle = '#14182a';
+    q.fillRect(0, OD, WW, WD - OD);
+    q.fillStyle = '#365c2c';
+    q.fillRect(0, 540 + LZ, 700, 310);
+    q.fillStyle = '#2f5a2a';
+    q.fillRect(150, 6, 250, 55);
+    const pl = (p, w, c) =>
+    {
+        q.strokeStyle = c;
+        q.lineWidth = w;
+        q.lineJoin = 'round';
+        q.beginPath();
+        p.forEach(([x, z], i) => i ? q.lineTo(x, z) : q.moveTo(x, z));
+        q.stroke()
+    };
+    q.fillStyle = '#b9a07e';
+    PT.forEach(p =>
+    {
+        if (p.rings)
+        {
+            q.fillStyle = p.c;
+            q.beginPath();
+            for (const r of p.rings) r.forEach(([x, z], i) => i ? q.lineTo(x, z) : q.moveTo(x, z));
+            q.fill('evenodd');
+            q.fillStyle = '#b9a07e'
+        }
+        else if (p.poly) pl(p.poly, p.w, p.c);
+        else q.fillRect(p[0], p[1], p[2] - p[0], p[3] - p[1])
+    });
+    RD.forEach(r =>
+    {
+        if (r.poly)
+        {
+            pl(r.poly, r.w + 4.4, '#a9a39a');
+            return
+        }
+        const hz = r[2] - r[0] > r[3] - r[1];
+        q.fillStyle = '#a9a39a';
+        q.fillRect(r[0] - (hz ? 0 : 2.2), r[1] - (hz ? 2.2 : 0), r[2] - r[0] + (hz ? 0 : 4.4), r[3] - r[1] + (hz ? 4.4 : 0))
+    });
+    q.fillStyle = '#4f5157';
+    RD.forEach(r =>
+    {
+        if (r.poly) pl(r.poly, r.w, '#4f5157');
+        else
+        {
+            q.fillStyle = '#4f5157';
+            q.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1])
+        }
+    });
+    q.strokeStyle = '#4f5157';
+    q.lineWidth = TK.w * 2;
+    q.beginPath();
+    q.ellipse(TK.x, TK.z, TK.rx, TK.rz, 0, 0, TAU);
+    q.stroke();
+    q.fillStyle = '#d6c49a';
+    q.beginPath();
+    q.ellipse(LK.x, LK.z, LK.rx + 3, LK.rz + 3, 0, 0, TAU);
+    q.fill();
+    q.fillStyle = '#3d7fa6';
+    q.beginPath();
+    q.ellipse(LK.x, LK.z, LK.rx, LK.rz, 0, 0, TAU);
+    q.fill();
+    q.fillStyle = '#8a6440';
+    q.fillRect(68, 580 + LZ, 4, 22);
+    for (const [px, pz, rx, rz] of HOLLOW_W)
+    {
+        q.fillStyle = '#d6c49a';
+        q.beginPath();
+        q.ellipse(px, pz, rx + 2.5, rz + 2.5, 0, 0, TAU);
+        q.fill();
+        q.fillStyle = '#3d7fa6';
+        q.beginPath();
+        q.ellipse(px, pz, rx, rz, 0, 0, TAU);
+        q.fill()
+    }
+    q.fillStyle = '#b9a07e';
+    for (const r of HOLLOW_T) q.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+    q.fillStyle = '#8a6440';
+    for (const r of HOLLOW_D) q.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+    q.fillStyle = '#2b4f24';
+    for (const [x, z, s] of TREES)
+    {
+        q.beginPath();
+        q.arc(x, z, 1.5 * s, 0, TAU);
+        q.fill()
+    }
+    q.fillStyle = '#c9c1ad';
+    q.beginPath();
+    q.arc(FOUNT[0], FOUNT[1], 5, 0, TAU);
+    q.fill();
+    q.fillStyle = '#3a7ea8';
+    q.beginPath();
+    q.arc(FOUNT[0], FOUNT[1], 4, 0, TAU);
+    q.fill();
+    for (const b of B)
+    {
+        if (b.poly)
+        {
+            const pp = (o) =>
+            {
+                q.beginPath();
+                b.poly.forEach(([x, z], i) => i ? q.lineTo(x + o, z + o) : q.moveTo(x + o, z + o));
+                q.closePath()
+            };
+            pp(.8);
+            q.fillStyle = 'rgba(0,0,0,.35)';
+            q.fill();
+            pp(0);
+            q.fillStyle = b.mc || '#8a7f70';
+            q.fill();
+            q.strokeStyle = '#1e1b17';
+            q.lineWidth = .5;
+            q.stroke();
+            continue
+        }
+        q.fillStyle = 'rgba(0,0,0,.35)';
+        q.fillRect(b.x0 + .8, b.z0 + .8, b.x1 - b.x0, b.z1 - b.z0);
+        q.fillStyle = b.mc || '#8a7f70';
+        q.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
+        q.strokeStyle = '#1e1b17';
+        q.lineWidth = .5;
+        q.strokeRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0)
+    }
+    q.strokeStyle = '#15171b';
+    q.lineWidth = .7;
+    for (const f of FENCES)
+    {
+        q.beginPath();
+        q.moveTo(f[0], f[1]);
+        q.lineTo(f[2], f[3]);
+        q.stroke()
+    }
+    for (const id in INT)
+    {
+        const I = INT[id];
+        q.fillStyle = '#7a6248';
+        q.fillRect(I.x0, I.z0, I.w, I.d);
+        q.strokeStyle = '#efe6d2';
+        q.lineWidth = .7;
+        for (const w of I.walls)
+        {
+            q.beginPath();
+            q.moveTo(w[0], w[1]);
+            q.lineTo(w[2], w[3]);
+            q.stroke()
+        }
+        q.fillStyle = '#ffd060';
+        q.fillRect(I.x0 + I.w / 2 - 1.5, I.z1 - 1.2, 3, 1.2)
+    }
+    return c
+}
+
+const HBTYP = {
+    university: 'Academic building',
+    dormitory: 'Residence hall',
+    library: 'Library',
+    school: 'School',
+    college: 'College building',
+    apartments: 'Apartments',
+    retail: 'Shops',
+    commercial: 'Offices',
+    office: 'Offices',
+    hotel: 'Hotel',
+    church: 'Church',
+    parking: 'Parking garage',
+    stadium: 'Stadium',
+    sports_centre: 'Athletics',
+    hospital: 'Hospital',
+    house: 'House',
+    residential: 'Residences',
+    civic: 'Civic building',
+    public: 'Public building',
+    garage: 'Garage'
+};
+const BLDINFO = {
+    'Rhodes Hall': ['Engineering', 'The College of Engineering and Applied Science: labs, design studios and lecture rooms. Look for the train-car roof.'],
+    'Mantei Center': ['Engineering Research', 'The Engineering Research Center: high-bay research labs under barrel-vaulted roofs.'],
+    'Baldwin Hall': ['Engineering', 'Classic engineering classrooms and faculty offices behind the Ionic portico.'],
+    'Zimmer Hall': ['Lecture Halls', 'Big auditorium classrooms; its roof plaza is a walkable campus shortcut.'],
+    'Lindner Center': ['Athletics · Hall of Fame', 'The Richard E. Lindner Varsity Village: the Bearcats Hall of Fame, coaches\' offices and academic support for athletes.'],
+    'Carl H. Lindner Hall': ['Business', 'The Lindner College of Business: trading floor, case rooms and a sunny cafe atrium.'],
+    'Langsam Library': ['Main Library', 'Walter C. Langsam Library: stacks, quiet floors and a 24-hour study space.'],
+    'Blegen Library': ['Library & Archives', 'Rare books, university archives and a reading room.'],
+    'Tangeman University Center': ['Student Union', 'TUC: food court, bookstore, student offices and WHRG campus radio under the clock tower.'],
+    'Steger Student Life Center': ['Student Life', 'Student organizations, Greek life offices and meeting rooms along MainStreet.'],
+    'Van Wormer Hall': ['Administration', 'The Dean of Students and the university\'s oldest offices, under the dome.'],
+    'Arts & Sciences Hall': ['Arts & Sciences', 'McMicken College of Arts & Sciences: economics, history and language classrooms.'],
+    'Rieveschl Hall': ['Sciences', 'Chemistry and biology teaching labs; the rooftop vents are nicknamed the robots.'],
+    'Old Chemistry': ['Arts & Sciences', 'A brick classic housing A&S departments and classrooms.'],
+    'Swift Hall': ['Classrooms', 'General-purpose lecture halls and classrooms off McMicken Commons.'],
+    'Braunstein Hall': ['Physics', 'Physics labs and classrooms.'],
+    'Hughes Correctional Institute': ['Correctional Institute for Adults', 'Hughes Correctional Institute, a private facility that rehabilitates and disciplines adults with serious behavioral problems, housed in a 1910 Tudor Gothic pile with a 145-ft tower and gargoyles for every subject. Lights out at ten. Visitors sign in at the front window.'],
+    'Geology-Physics Building': ['Geology & Physics', 'Geology collections, physics labs and lecture rooms.'],
+    'College of Law': ['Law School', 'The College of Law: courtrooms, a law library and seminar rooms.'],
+    'Teachers College': ['Education', 'The College of Education (CECH): classrooms and the education library.'],
+    'Dyer Hall': ['Education', 'Education and human services classrooms and offices.'],
+    'Alms Building': ['Architecture & Planning', 'DAAP studios for architecture and planning.'],
+    'DAAP Addition': ['Design, Art & Architecture', 'Aronoff Center (DAAP): studios, galleries and workshops.'],
+    'Aronoff Center (DAAP)': ['Design, Art & Architecture', 'Aronoff Center (DAAP): studios, galleries and workshops.'],
+    'Corbett Center for the Performing Arts': ['Music · CCM', 'College-Conservatory of Music: concert halls, rehearsal rooms and practice studios.'],
+    'Mary Emery Hall': ['Music · CCM', 'CCM practice rooms and studios on the plaza.'],
+    'Memorial Hall': ['Music · CCM', 'The castle of CCM Village: rehearsal halls and faculty studios.'],
+    'Dieterle Vocal Arts Center': ['Opera · CCM', 'Voice and opera studios for CCM singers.'],
+    'Nippert West Pavilion': ['Football · Suites', 'Nippert Stadium\'s glass West Pavilion: club seats, suites and the press box.'],
+    'Armory Fieldhouse': ['Athletics', 'Indoor practice fieldhouse for Bearcat teams.'],
+    'Campus Recreation Center': ['Recreation & Gym', 'The CRC: gym, pools, climbing wall, dining and the flag football sign-up.'],
+    'Fifth Third Arena': ['Basketball', 'Home of Bearcats basketball.'],
+    'Edwards Center': ['Admissions & Services', 'Admissions, the registrar and student services.'],
+    'University Pavilion': ['Student Services', 'Advising and student service offices beside the commons.'],
+    'Marian Spencer Hall': ['Residence Hall', 'Dorm rooms with dining on the ground floor.'],
+    'Gatehouse': ['Campus Gate', 'The Clifton Avenue gatehouse.'],
+    'Crossroads Uptown': ['Church', 'A church community in Corryville.'],
+    'The Lodge': ['Lake Lodge', 'Off-campus lodge by the lake.'],
+    'Boathouse': ['Boathouse', 'Go-kart races down by the lake.']
+};
+/* ================================================================ UC Tour: the campus map
+   M (or the Map button) opens the map: the campus drawn the way the game draws its map (prerenderMap, MAPLBL and the building notes BLDINFO
+   are exported from the game's map files into map-game.js), with the street and district names, a you-are-here arrow, buildings that light up
+   under the pointer, and a card for each building (what it is, what's inside, how tall) with a button that walks you there.
+   Drag to pan, scroll or pinch to zoom, click or tap a building for its card. */
+const TMV = {
+    on: 0,
+    k: 1,
+    ox: 0,
+    oz: 0,
+    sel: null,
+    hov: null,
+    list: null
+};
+const tmEsc = s => String(s).replace(/[&<>"]/g, c => (
+{
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;'
+})[c]);
+const TM_GREEK = /Fraternit|Sorority|Theta|Kappa|Sigma|Alpha|Delta|Omega|Phi|Chi|Triangle|Beta|Gamma|Lambda|Upsilon|Zeta|Tau|Psi|Rho|Epsilon|Mu$/;
+/* the tour's own notes, over the game's */
+const TM_INFO = {
+    'Hughes Correctional Institute': ['Hughes Hall', 'Landmark', 'A 1910 Tudor Gothic landmark: dark red-brown brick, cream terracotta trim and a 145-foot tower with four domed turrets and gargoyles.'],
+    'Boathouse': [null, 'Boathouse', 'The boathouse down by the lake.'],
+    'Campus Recreation Center': [null, 'Recreation & Gym', 'The CRC: gym, pools, climbing wall and dining.'],
+    'Tangeman University Center': [null, 'Student Union', 'TUC: food court, bookstore and student offices under the clock tower.'],
+    'Steger Student Life Center': [null, 'Student Life', 'Student organizations and meeting rooms along MainStreet.'],
+    'Van Wormer Hall': [null, 'Administration', 'Some of the university\'s oldest offices, under the dome.']
+};
+
+function tmList()
+{
+    if (TMV.list) return TMV.list;
+    const L = [],
+        seen = new Set();
+    const add = (name, poly, t, h) =>
+    {
+        if (!name || seen.has(name) || TM_GREEK.test(name)) return;
+        seen.add(name);
+        const bb = bbox(poly);
+        let sx = 0,
+            sz = 0;
+        for (const [x, z] of poly)
+        {
+            sx += x;
+            sz += z
+        }
+        L.push(
+        {
+            name,
+            poly,
+            bb,
+            t,
+            h,
+            c: [sx / poly.length, sz / poly.length],
+            area: (bb[2] - bb[0]) * (bb[3] - bb[1])
+        })
+    };
+    for (const b of B)
+    {
+        if (!b.name || b.z0 >= OD) continue;
+        const u = (UCD.B || []).find(u => u.n === b.name);
+        add(b.name, b.poly || [
+            [b.x0, b.z0],
+            [b.x1, b.z0],
+            [b.x1, b.z1],
+            [b.x0, b.z1]
+        ], u && u.t, u ? u.h : b.h)
+    }
+    for (const u of UCD.B || [])
+    {
+        if (!u.n) continue;
+        const a = u.p[0],
+            poly = [];
+        for (let i = 0; i < a.length; i += 2) poly.push([a[i], a[i + 1]]);
+        add(u.n, poly, u.t, u.h)
+    }
+    L.sort((a, b) => a.area - b.area);
+    return TMV.list = L
+}
+
+function tmAbout(e)
+{
+    const o = TM_INFO[e.name];
+    if (o) return {
+        name: o[0] || e.name,
+        cat: o[1],
+        about: o[2]
+    };
+    const g = BLDINFO[e.name];
+    if (g) return {
+        name: e.name,
+        cat: g[0],
+        about: g[1]
+    };
+    if (/Garage$/.test(e.name)) return {
+        name: e.name,
+        cat: 'Parking',
+        about: 'A parking garage.'
+    };
+    if (e.t === 'dormitory') return {
+        name: e.name,
+        cat: 'Residence Hall',
+        about: 'Student rooms.'
+    };
+    if (e.t === 'apartments') return {
+        name: e.name,
+        cat: 'Apartments',
+        about: 'Student apartments.'
+    };
+    if (e.t === 'university') return {
+        name: e.name,
+        cat: 'Academic Building',
+        about: 'Classrooms and university offices.'
+    };
+    return {
+        name: e.name,
+        cat: HBTYP[e.t] || 'Campus Building',
+        about: 'Part of the campus.'
+    }
+}
+
+function tmInPoly(x, z, p)
+{
+    let ins = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    {
+        const [xi, zi] = p[i],
+            [xj, zj] = p[j];
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins
+    }
+    return ins
+}
+
+function tmPick(wx, wz)
+{
+    for (const e of tmList())
+        if (wx >= e.bb[0] && wx <= e.bb[2] && wz >= e.bb[1] && wz <= e.bb[3] && tmInPoly(wx, wz, e.poly)) return e;
+    return null
+}
+const tmX = x => (x - TMV.ox) * TMV.k,
+    tmZ = z => (z - TMV.oz) * TMV.k,
+    tmWX = px => px / TMV.k + TMV.ox,
+    tmWZ = py => py / TMV.k + TMV.oz;
+
+function tmClampView()
+{
+    const c = TMV.cv,
+        w = c.clientWidth,
+        h = c.clientHeight;
+    TMV.k = clamp(TMV.k, Math.min(w / WW, h / OD) * .9, 14);
+    const vw = w / TMV.k,
+        vh = h / TMV.k;
+    TMV.ox = vw >= WW ? (WW - vw) / 2 : clamp(TMV.ox, 0, WW - vw);
+    TMV.oz = vh >= OD ? (OD - vh) / 2 : clamp(TMV.oz, 0, OD - vh)
+}
+
+function tmDraw()
+{
+    if (!TMV.on) return;
+    const c = TMV.cv,
+        q = TMV.q,
+        dpr = Math.min(2, devicePixelRatio || 1),
+        w = c.clientWidth,
+        h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr))
+    {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr)
+    }
+    tmClampView();
+    q.setTransform(dpr, 0, 0, dpr, 0, 0);
+    q.fillStyle = '#14182a';
+    q.fillRect(0, 0, w, h);
+    if (!WORLDC) WORLDC = prerenderMap();
+    q.imageSmoothingEnabled = TMV.k < 4;
+    q.drawImage(WORLDC, 0, 0, WW * 2, OD * 2, tmX(0), tmZ(0), WW * TMV.k, OD * TMV.k);
+    const poly = (e) =>
+    {
+        q.beginPath();
+        e.poly.forEach(([x, z], i) => i ? q.lineTo(tmX(x), tmZ(z)) : q.moveTo(tmX(x), tmZ(z)));
+        q.closePath()
+    };
+    if (TMV.hov && TMV.hov !== TMV.sel)
+    {
+        poly(TMV.hov);
+        q.fillStyle = 'rgba(226,182,76,.45)';
+        q.fill();
+        q.strokeStyle = '#e2b64c';
+        q.lineWidth = 1.5;
+        q.stroke()
+    }
+    if (TMV.sel)
+    {
+        poly(TMV.sel);
+        q.fillStyle = 'rgba(226,182,76,.7)';
+        q.fill();
+        q.strokeStyle = '#fff3c8';
+        q.lineWidth = 2.5;
+        q.stroke()
+    }
+    q.textAlign = 'center';
+    q.textBaseline = 'middle';
+    /* district and street names (the game's), then building names once zoomed in */
+    for (const [t, x, z] of MAPLBL)
+    {
+        if (z >= OD) continue;
+        const big = t === t.toUpperCase();
+        q.font = (big ? '700 ' + Math.round(clamp(11 * Math.sqrt(TMV.k), 11, 22)) + 'px Graduate,Georgia' : 'italic 600 ' + Math.round(clamp(9 * Math.sqrt(TMV.k), 10, 16)) + 'px Archivo,Arial');
+        q.lineWidth = 3;
+        q.strokeStyle = 'rgba(10,14,24,.75)';
+        q.strokeText(t, tmX(x), tmZ(z));
+        q.fillStyle = big ? '#f2e6c8' : '#e8e2d2';
+        q.fillText(t, tmX(x), tmZ(z))
+    }
+    if (TMV.k > 2.1)
+    {
+        q.font = '700 ' + Math.round(clamp(4.2 * TMV.k, 10, 14)) + 'px Archivo,Arial';
+        for (const e of tmList())
+        {
+            const sw = (e.bb[2] - e.bb[0]) * TMV.k;
+            if (sw < 46 || (!BLDINFO[e.name] && !TM_INFO[e.name] && TMV.k < 4.5)) continue;
+            const nm = tmAbout(e).name,
+                x = tmX(e.c[0]),
+                y = tmZ(e.c[1]);
+            if (x < -60 || y < -20 || x > w + 60 || y > h + 20) continue;
+            q.lineWidth = 3;
+            q.strokeStyle = 'rgba(10,14,24,.8)';
+            q.strokeText(nm, x, y);
+            q.fillStyle = '#fff';
+            q.fillText(nm, x, y)
+        }
+    }
+    /* you are here: the arrow points where you're looking */
+    {
+        const x = tmX(P.x),
+            y = tmZ(P.z),
+            fx = -Math.sin(yaw),
+            fz = -Math.cos(yaw),
+            a = Math.atan2(fz, fx);
+        q.save();
+        q.translate(x, y);
+        q.rotate(a);
+        q.fillStyle = 'rgba(80,160,255,.22)';
+        q.beginPath();
+        q.moveTo(0, 0);
+        q.arc(0, 0, 34, -.55, .55);
+        q.closePath();
+        q.fill();
+        q.fillStyle = '#e2b64c';
+        q.strokeStyle = '#121a2c';
+        q.lineWidth = 2;
+        q.beginPath();
+        q.moveTo(11, 0);
+        q.lineTo(-7, 7);
+        q.lineTo(-3, 0);
+        q.lineTo(-7, -7);
+        q.closePath();
+        q.fill();
+        q.stroke();
+        q.restore()
+    }
+}
+
+function tmCard(e, cx, cy)
+{
+    const el = $('tmcard');
+    if (!e)
+    {
+        el.hidden = true;
+        TMV.sel = null;
+        tmDraw();
+        return
+    }
+    TMV.sel = e;
+    const A = tmAbout(e),
+        sub = [HBTYP[e.t] || (A.cat === 'Campus Building' ? '' : 'Campus building'), e.h ? Math.max(1, Math.round(e.h / 3.6)) + ' storeys' : ''].filter(Boolean).join(' · ');
+    el.innerHTML = '<button class="mcx" aria-label="Close">✕</button><div class="mck">' + tmEsc(A.cat) + '</div><div class="mcn">' + tmEsc(A.name) + '</div>' + (sub ? '<div class="mcs">' + tmEsc(sub) + '</div>' : '') + '<p class="mca">' + tmEsc(A.about) + '</p><div class="mcb"><button class="mcgo">🚶 Walk here</button></div>';
+    el.hidden = false;
+    const W = innerWidth,
+        H = innerHeight,
+        w = el.offsetWidth,
+        h = el.offsetHeight;
+    let x = cx + 18;
+    if (x + w > W - 8) x = cx - w - 18;
+    el.style.left = Math.max(8, Math.min(W - w - 8, x)) + 'px';
+    el.style.top = Math.max(8, Math.min(H - h - 8, cy - h / 2)) + 'px';
+    el.querySelector('.mcx').onclick = () => tmCard(null);
+    el.querySelector('.mcgo').onclick = () => tmGo(e);
+    tmDraw()
+}
+/* walk here: an open spot a few metres out from the building, with room around it (not squeezed against a neighbour), facing the building */
+function tmGo(e)
+{
+    let best = null,
+        bd = 1e9;
+    const [x0, z0, x1, z1] = e.bb;
+    for (const pad of [7, 10, 4, 14])
+    {
+        for (let t = 0; t <= 1; t += .025)
+            for (const [x, z] of [
+                    [lerp(x0, x1, t), z0 - pad],
+                    [lerp(x0, x1, t), z1 + pad],
+                    [x0 - pad, lerp(z0, z1, t)],
+                    [x1 + pad, lerp(z0, z1, t)]
+                ])
+            {
+                if (x < 1 || z < 1 || x > WW - 1 || z > OD - 1 || !mvOK(x, z, .35) || tmPick(x, z)) continue;
+                let room = 0;
+                for (let a = 0; a < 8; a++)
+                {
+                    const ax = x + Math.cos(a / 8 * TAU) * 3,
+                        az = z + Math.sin(a / 8 * TAU) * 3;
+                    if (mvOK(ax, az, .3)) room++
+                }
+                if (room < 6) continue;
+                /* nothing else in the way between the spot and the building */
+                let clear = 1;
+                for (let k = .15; k < .9; k += .15)
+                {
+                    const h = tmPick(lerp(x, e.c[0], k), lerp(z, e.c[1], k));
+                    if (h && h !== e)
+                    {
+                        clear = 0;
+                        break
+                    }
+                }
+                if (!clear) continue;
+                const d = Math.hypot(x - e.c[0], z - e.c[1]) - room * .6;
+                if (d < bd)
+                {
+                    bd = d;
+                    best = [x, z]
+                }
+            }
+        if (best) break
+    }
+    if (!best) return;
+    P.x = best[0];
+    P.z = best[1];
+    P.vx = P.vz = 0;
+    P.dk = null;
+    P.sup = 0;
+    P.jy = 0;
+    FP.fly = 0;
+    P.y = fpGround();
+    FP.ey = null;
+    yaw = Math.atan2(-(e.c[0] - P.x), -(e.c[1] - P.z));
+    pitch = .08;
+    tmToggle(0)
+}
+
+function tmToggle(on)
+{
+    on = on == null ? !TMV.on : !!on;
+    if (on === !!TMV.on) return;
+    TMV.on = on ? 1 : 0;
+    $('tmap').hidden = !on;
+    if (on)
+    {
+        try
+        {
+            document.exitPointerLock()
+        }
+        catch (e)
+        {}
+        $('start').hidden = true;
+        K = {};
+        const c = TMV.cv,
+            w = c.clientWidth,
+            h = c.clientHeight;
+        TMV.k = clamp(Math.min(w / 420, h / 330), .5, 14);
+        TMV.ox = P.x - w / 2 / TMV.k;
+        TMV.oz = P.z - h / 2 / TMV.k;
+        tmCard(null)
+    }
+    else
+    {
+        $('tmcard').hidden = true;
+        TMV.sel = TMV.hov = null;
+        if (!FP.touch) $('start').hidden = false
+    }
+}
+
+function tmInit()
+{
+    const c = TMV.cv = $('tmc');
+    TMV.q = c.getContext('2d');
+    const zoomAt = (px, py, f) =>
+    {
+        const wx = tmWX(px),
+            wz = tmWZ(py);
+        TMV.k *= f;
+        tmClampView();
+        TMV.ox = wx - px / TMV.k;
+        TMV.oz = wz - py / TMV.k;
+        tmDraw()
+    };
+    const ptr = new Map();
+    let drag = null,
+        moved = 0,
+        pinch = null;
+    c.addEventListener('pointerdown', e =>
+    {
+        c.setPointerCapture(e.pointerId);
+        ptr.set(e.pointerId, [e.offsetX, e.offsetY]);
+        if (ptr.size === 1)
+        {
+            drag = [e.offsetX, e.offsetY, TMV.ox, TMV.oz];
+            moved = 0
+        }
+        else if (ptr.size === 2)
+        {
+            const [a, b] = [...ptr.values()];
+            pinch = [Math.hypot(a[0] - b[0], a[1] - b[1]), TMV.k];
+            drag = null;
+            moved = 1
+        }
+    });
+    c.addEventListener('pointermove', e =>
+    {
+        if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.offsetX, e.offsetY]);
+        if (pinch && ptr.size === 2)
+        {
+            const [a, b] = [...ptr.values()],
+                d = Math.hypot(a[0] - b[0], a[1] - b[1]),
+                mx = (a[0] + b[0]) / 2,
+                my = (a[1] + b[1]) / 2;
+            zoomAt(mx, my, pinch[1] * d / pinch[0] / TMV.k);
+            return
+        }
+        if (drag)
+        {
+            const dx = e.offsetX - drag[0],
+                dy = e.offsetY - drag[1];
+            if (Math.abs(dx) + Math.abs(dy) > 5) moved = 1;
+            TMV.ox = drag[2] - dx / TMV.k;
+            TMV.oz = drag[3] - dy / TMV.k;
+            tmDraw();
+            return
+        }
+        if (e.pointerType === 'mouse')
+        {
+            const h = tmPick(tmWX(e.offsetX), tmWZ(e.offsetY));
+            c.style.cursor = h ? 'pointer' : 'grab';
+            if (h !== TMV.hov)
+            {
+                TMV.hov = h;
+                tmDraw()
+            }
+        }
+    });
+    const up = e =>
+    {
+        ptr.delete(e.pointerId);
+        if (ptr.size < 2) pinch = null;
+        if (drag && !moved)
+        {
+            const h = tmPick(tmWX(e.offsetX), tmWZ(e.offsetY)),
+                r = c.getBoundingClientRect();
+            tmCard(h, r.left + e.offsetX, r.top + e.offsetY)
+        }
+        drag = null
+    };
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    c.addEventListener('wheel', e =>
+    {
+        e.preventDefault();
+        zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * .0015))
+    },
+    {
+        passive: false
+    });
+    $('tmx').onclick = () => tmToggle(0);
+    $('mapbtn').onclick = e =>
+    {
+        e.stopPropagation();
+        tmToggle(1)
+    };
+    addEventListener('keydown', e =>
+    {
+        if (e.code === 'KeyM' && !e.repeat && document.activeElement !== $('tod')) tmToggle();
+        else if (e.code === 'Escape' && TMV.on) tmToggle(0)
+    });
+    addEventListener('resize', () => tmDraw())
+}
 /* ================================================================ UC TOUR
    The campus with nobody in it: the world files build the map, and this file adds a first-person
    walker (keyboard + mouse, or touch), the sky and the day/night lighting (copied from the game's 24-planner-save-lighting-main-boot.js,
@@ -37323,6 +38075,7 @@ async function campusBoot()
     }
     if (q.has('t')) S.gt = clamp(+q.get('t') || 13.5, 0, 24);
     $('tod').value = S.gt;
+    tmInit();
     P.dk = null;
     P.y = fpGround();
     fpInput();
@@ -37359,11 +38112,13 @@ async function campusBoot()
             fT = 0
         }
         campusStep(dt);
+        if (TMV.on) return;
         if ((wT -= dt) <= 0)
         {
             wT = .5;
             fpWhere()
         }
+        if (TMV.on) return; /* the map covers the screen: no 3D while it's open */
         try
         {
             compassTick()

@@ -1,4 +1,4 @@
-# load order: the viewer's game-state stand-ins, the game's world files, then the viewer
+# load order: the tour's stand-ins, the world files, the map drawing and building notes, then the tour
 campus/campus-pre.js
 js/01-core-audio-renderer.js
 js/02-graphics-postfx.js
@@ -19,4 +19,6 @@ js/11-offcampus-trees-dressing.js
 js/11b-hughes.js
 js/12-characters-geometry.js
 js/13-characters-rig-statues.js
+campus/map-game.js
+campus/tour-map.js
 campus/campus.js
