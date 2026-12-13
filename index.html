@@ -58,7 +58,7 @@ body.touch #mapbtn kbd,body.touch #tmx kbd{display:none}
 </head><body>
 <div id="loading">LOADING CAMPUS…</div>
 <div id="start" hidden><div class="card"><h1>UC TOUR</h1><div class="sub">A first-person walk around campus</div>
-<div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Walk</span><span><kbd>Mouse</kbd></span><span>Look around</span><span><kbd>Shift</kbd></span><span>Run</span><span><kbd>Space</kbd></span><span>Jump</span><span><kbd>F</kbd></span><span>Fly (noclip) on / off</span><span><kbd>Esc</kbd></span><span>Release the mouse</span></div>
+<div class="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Walk</span><span><kbd>Mouse</kbd></span><span>Look around</span><span><kbd>Shift</kbd></span><span>Run</span><span><kbd>Space</kbd></span><span>Jump</span><span><kbd>F</kbd></span><span>Fly on / off</span><span><kbd>Esc</kbd></span><span>Release the mouse</span></div>
 <div class="go">Click to walk</div></div></div>
 <div id="xh"></div>
 <div id="compass"><canvas id="cmpc" width="560" height="34"></canvas></div>
@@ -37673,11 +37673,14 @@ function fpMove(dt)
         tz = (fz * iz + rz * ix) * sp;
     if (FP.fly)
     {
-        const cp = Math.cos(pitch);
-        P.x += (fx * iz * cp + rx * ix) * sp * dt;
-        P.z += (fz * iz * cp + rz * ix) * sp * dt;
+        /* flying is no longer noclip: walls stop you until you're above the roof, and you can land on roofs */
+        const cp = Math.cos(pitch),
+            nx = P.x + (fx * iz * cp + rx * ix) * sp * dt,
+            nz = P.z + (fz * iz * cp + rz * ix) * sp * dt;
         P.y += (Math.sin(pitch) * iz * sp + ((K.Space ? 1 : 0) - (K.KeyC || K.ControlLeft ? 1 : 0)) * sp) * dt;
-        P.y = Math.max(P.y, terrH(P.x, P.z) + .3);
+        if (flyOK(nx, P.z)) P.x = nx;
+        if (flyOK(P.x, nz)) P.z = nz;
+        P.y = Math.max(P.y, flyFloor(P.x, P.z) + .3);
         P.dk = null;
         return
     }
@@ -37785,6 +37788,33 @@ function fpMove(dt)
 }
 FP.bob = 0;
 FP.ey = null;
+
+/* what's under a point while flying: the ground, or the top of whatever stands there (buildings, walls, the stadium) */
+function flyFloor(x, z)
+{
+    let top = 0;
+    for (const [dx, dz] of [
+            [0, 0],
+            [-.4, -.4],
+            [.4, -.4],
+            [-.4, .4],
+            [.4, .4]
+        ])
+    {
+        const k = cidx(x + dx, z + dz);
+        if (k < 0) return 999;
+        if (WG[k] === 1 && HG[k] > top) top = HG[k]
+    }
+    return terrH(x, z) + top
+}
+
+function flyOK(x, z)
+{
+    if (x < 1 || z < 1 || x > WW - 1 || z > OD - 1) return false;
+    if (P.y < flyFloor(x, z) + .1) return false;
+    /* tree trunks, posts and lamps only matter down low */
+    return P.y - terrH(x, z) > 3 || CIRC_OFF || !circHit(x, z, .3)
+}
 
 function fpCam(dt)
 {
