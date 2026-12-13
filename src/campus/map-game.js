@@ -219,7 +219,6 @@ const BLDINFO = {
     'Old Chemistry': ['Arts & Sciences', 'A brick classic housing A&S departments and classrooms.'],
     'Swift Hall': ['Classrooms', 'General-purpose lecture halls and classrooms off McMicken Commons.'],
     'Braunstein Hall': ['Physics', 'Physics labs and classrooms.'],
-    'Hughes Correctional Institute': ['Correctional Institute for Adults', 'Hughes Correctional Institute, a private facility that rehabilitates and disciplines adults with serious behavioral problems, housed in a 1910 Tudor Gothic pile with a 145-ft tower and gargoyles for every subject. Lights out at ten. Visitors sign in at the front window.'],
     'Geology-Physics Building': ['Geology & Physics', 'Geology collections, physics labs and lecture rooms.'],
     'College of Law': ['Law School', 'The College of Law: courtrooms, a law library and seminar rooms.'],
     'Teachers College': ['Education', 'The College of Education (CECH): classrooms and the education library.'],

@@ -914,9 +914,9 @@ function huInscription(F, t0, t1, y0, y1)
         q.textAlign = 'center';
         q.textBaseline = 'middle';
         q.fillStyle = 'rgba(255,250,230,.8)';
-        q.fillText('Hughes Correctional Institute', w / 2 + 2, h / 2 + 3, w - 60);
+        q.fillText('Hughes High School', w / 2 + 2, h / 2 + 3, w - 60);
         q.fillStyle = '#6b4a26';
-        q.fillText('Hughes Correctional Institute', w / 2, h / 2, w - 60)
+        q.fillText('Hughes High School', w / 2, h / 2, w - 60)
     });
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     const b = huAABB(F, t0, t1, y0, y1, .13, .13),
@@ -1694,7 +1694,7 @@ function huSite()
     B.push(
     {
         id: 'hughes',
-        name: 'Hughes Correctional Institute',
+        name: 'Hughes High School',
         x0: 0,
         z0: Z(50.6),
         x1: X(58.4),
