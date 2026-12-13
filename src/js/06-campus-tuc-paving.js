@@ -1207,7 +1207,6 @@ function buildCampus()
         if (b.n === 'Braunstein Hall' && !b.v121)
         {
             b.v121 = 1;
-            b.h = 16;
             b.lvo = terrH(b.fp[0] + b.fn[0] * 1.6, b.fp[1] + b.fn[1] * 1.6);
             b.fp = [241.45, 244.25];
             b.fn = [0, 1];
@@ -1218,7 +1217,7 @@ function buildCampus()
         if (b.rect && Math.abs(b.rect[0] - 406.73) < .15 && Math.abs(b.rect[1] - 192) < .15 && !b.n) b.brg = 6.4;
         const main = gpoly(b.p[0]),
             holes = (b.ho || []).map(gpoly),
-            h = b.k === 'zimmer' ? 6.6 : b.k === 'memorial' ? 14.5 : b.h,
+            h = b.h,
             fp = b.fp,
             fn = b.fn,
             N = b.n,

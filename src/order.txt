@@ -21,4 +21,5 @@ js/12-characters-geometry.js
 js/13-characters-rig-statues.js
 campus/map-game.js
 campus/tour-map.js
+campus/tour-terrain.js
 campus/campus.js
